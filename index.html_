@@ -1,0 +1,1196 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Direct • 익명 질문 DM</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts: Inter & Pretendard -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" as="style" crossorigin href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css" />
+    <!-- Lucide Icons -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <style>
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Pretendard', 'Inter', 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+            background-color: #fafafa;
+            color: #000000;
+            -webkit-tap-highlight-color: transparent;
+        }
+        /* 커스텀 스크롤바 */
+        ::-webkit-scrollbar {
+            width: 5px;
+            height: 5px;
+        }
+        ::-webkit-scrollbar-track {
+            background: transparent;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #dbdbdb;
+            border-radius: 9999px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #a8a8a8;
+        }
+        /* 인스타그램 DM 버블 스타일 */
+        .dm-bubble-incoming {
+            background-color: #efefef;
+            color: #000000;
+            border-radius: 22px;
+            border-bottom-left-radius: 6px;
+        }
+        .dm-bubble-outgoing {
+            background: linear-gradient(135deg, #3797f0 0%, #0095f6 100%);
+            color: #ffffff;
+            border-radius: 22px;
+            border-bottom-right-radius: 6px;
+        }
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(6px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        .animate-fade-in {
+            animation: fadeIn 0.22s ease-out forwards;
+        }
+        /* 자동 높이 조절 textarea 스크롤 숨김 */
+        textarea.dm-input::-webkit-scrollbar {
+            display: none;
+        }
+        textarea.dm-input {
+            -ms-overflow-style: none;
+            scrollbar-width: none;
+        }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col items-center justify-center sm:py-4 selection:bg-[#0095f6]/20 selection:text-[#0095f6]">
+
+    <!-- ==================== 1. 방문자(공개) 인스타그램 DM 뷰 ==================== -->
+    <div id="publicView" class="w-full max-w-[480px] min-h-screen sm:min-h-[840px] sm:h-[90vh] bg-white sm:border sm:border-[#dbdbdb] sm:rounded-[28px] sm:shadow-sm flex flex-col overflow-hidden relative animate-fade-in">
+        
+        <!-- 인스타그램 DM 상단 헤더 -->
+        <header class="sticky top-0 z-30 bg-white/95 backdrop-blur-md border-b border-[#dbdbdb] px-4 h-[64px] flex items-center justify-between shrink-0">
+            <div class="flex items-center gap-3">
+                <!-- 순수 검은색 무지 프로필 아바타 (5회 연속 터치 시 비밀 관리자 인증창 오픈) -->
+                <div onclick="handleSecretAvatarTap()" class="relative cursor-default select-none active:scale-95 transition-transform" title="">
+                    <div class="w-10 h-10 rounded-full bg-black border border-[#dbdbdb]"></div>
+                    <span class="absolute bottom-0 right-0 w-3 h-3 rounded-full bg-[#1cd14f] border-2 border-white"></span>
+                </div>
+                <div class="flex flex-col">
+                    <div class="flex items-center gap-1">
+                        <span class="font-semibold text-[15px] text-black leading-tight tracking-tight">마음의 소리함</span>
+                    </div>
+                    <span class="text-[12px] text-[#737373] leading-tight mt-0.5">현재 활동 중 • 비로그인 익명 DM</span>
+                </div>
+            </div>
+
+            <!-- 우측 여백 유지 (방문자용 버튼/탭 완전 비노출) -->
+            <div class="flex items-center text-[#262626]">
+                <span class="text-[11px] font-medium text-[#737373] bg-[#efefef] px-2.5 py-1 rounded-full">익명 보장</span>
+            </div>
+        </header>
+
+        <!-- DM 채팅 스레드 본문 -->
+        <div id="dmScrollArea" class="flex-1 overflow-y-auto px-4 py-5 space-y-6 bg-white">
+            
+            <!-- 상단 인스타그램 프로필 소개 카드 -->
+            <div class="flex flex-col items-center text-center pt-2 pb-4 border-b border-[#efefef]">
+                <div onclick="handleSecretAvatarTap()" class="w-20 h-20 rounded-full bg-black border border-[#dbdbdb] mb-3 cursor-default select-none active:scale-95 transition-transform"></div>
+                <h2 class="font-bold text-[17px] text-black tracking-tight">마음의 소리함</h2>
+                <p class="text-[13px] text-[#737373] mt-0.5">@xxx_bnd • bndstagram</p>
+                <p class="text-[12px] text-[#737373] mt-2 max-w-[280px] leading-relaxed">
+                    궁금한 게 있음 물어봐.
+                </p>
+            </div>
+
+            <!-- 호스트 고정 환영 말풍선 -->
+            <div class="flex items-end gap-2.5">
+                <div class="w-7 h-7 rounded-full bg-black shrink-0 mb-0.5 border border-[#dbdbdb]"></div>
+                <div class="max-w-[78%] space-y-1">
+                    <div class="dm-bubble-incoming px-4 py-2.5 text-[14px] leading-[1.45]">
+                        어떤 게 궁금해? @상대 혹은 @전체에게 하고 싶은 말을 전해 봐 💭
+                    </div>
+                    <div class="text-[11px] text-[#8e8e8e] pl-1">고정된 안내</div>
+                </div>
+            </div>
+
+            <!-- 로딩 스켈레톤 -->
+            <div id="publicLoading" class="space-y-4">
+                <div class="flex items-end gap-2.5 animate-pulse">
+                    <div class="w-7 h-7 rounded-full bg-[#efefef] shrink-0"></div>
+                    <div class="h-11 bg-[#efefef] rounded-3xl w-48"></div>
+                </div>
+                <div class="flex justify-end animate-pulse">
+                    <div class="h-12 bg-[#3797f0]/20 rounded-3xl w-56"></div>
+                </div>
+            </div>
+
+            <!-- 공개된 답변이 없을 때 안내 -->
+            <div id="publicEmpty" class="hidden py-8 text-center">
+                <p class="text-[13px] text-[#8e8e8e]">아직 공개된 답변 대화가 없습니다.</p>
+                <p class="text-[12px] text-[#a8a8a8] mt-1">첫 번째 익명 메시지를 보내 보세요!</p>
+            </div>
+
+            <!-- 공개 Q&A 대화 스레드 리스트 -->
+            <div id="publicFeedList" class="space-y-6 pb-2"></div>
+
+        </div>
+
+        <!-- 하단 고정 인스타그램 DM 입력 바 -->
+        <div class="sticky bottom-0 z-30 bg-white border-t border-[#efefef] px-3 py-2.5 shrink-0">
+            <form id="questionForm" onsubmit="submitQuestion(event)" class="flex items-end gap-2 bg-white border border-[#dbdbdb] focus-within:border-[#a8a8a8] rounded-[24px] px-3.5 py-1.5 transition-colors">
+                <div class="w-7 h-7 rounded-full bg-[#0095f6]/10 text-[#0095f6] flex items-center justify-center shrink-0 mb-0.5">
+                    <i data-lucide="message-circle" class="w-4 h-4"></i>
+                </div>
+                <textarea 
+                    id="questionInput" 
+                    rows="1" 
+                    maxlength="500"
+                    required
+                    placeholder="익명으로 메시지 보내기..."
+                    class="dm-input flex-1 bg-transparent py-1.5 text-[14px] text-black placeholder:text-[#8e8e8e] focus:outline-none resize-none max-h-28 leading-[1.4]"
+                    oninput="handleTextareaInput(this)"
+                    onkeydown="handleComposerKeydown(event)"
+                ></textarea>
+                <div class="flex items-center gap-2 shrink-0 mb-0.5">
+                    <span id="charCountWrap" class="hidden text-[11px] text-[#8e8e8e] font-medium">
+                        <span id="charCount">0</span>/500
+                    </span>
+                    <button 
+                        type="submit" 
+                        id="submitBtn"
+                        class="text-[#0095f6] hover:text-[#1877f2] disabled:text-[#0095f6]/40 font-semibold text-[14px] px-1.5 py-1 transition-colors disabled:cursor-not-allowed"
+                    >
+                        보내기
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+
+    <!-- ==================== 2. 관리자 대시보드 뷰 (비밀 경로 전용) ==================== -->
+    <div id="adminView" class="hidden w-full max-w-2xl mx-auto px-4 py-6 space-y-6 animate-fade-in">
+        
+        <!-- 관리자 상단 컨트롤 헤더 -->
+        <div class="bg-black text-white rounded-3xl p-5 sm:p-6 shadow-md border border-neutral-800">
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                <div class="flex items-center gap-3">
+                    <div class="w-10 h-10 rounded-full bg-black border border-neutral-700 shrink-0"></div>
+                    <div>
+                        <div class="flex items-center gap-2">
+                            <span class="px-2 py-0.5 text-[11px] font-bold uppercase tracking-wider bg-[#0095f6] text-white rounded-md">ADMIN</span>
+                            <h2 class="text-lg font-bold tracking-tight">DM 메시지 & IP 추적 관리</h2>
+                        </div>
+                        <p class="text-xs text-neutral-400 mt-0.5">질문자 IP 주소, 기기 환경 추적 및 답변 공개 관리</p>
+                    </div>
+                </div>
+                <div class="flex flex-wrap items-center gap-2 self-start sm:self-auto">
+                    <button onclick="copyShareLink()" class="px-3.5 py-2 bg-[#0095f6] hover:bg-[#1877f2] text-white rounded-xl text-xs font-semibold transition-colors flex items-center gap-1.5 shadow-sm">
+                        <i data-lucide="share-2" class="w-3.5 h-3.5"></i>
+                        <span>공유 링크 복사</span>
+                    </button>
+                    <button onclick="openChangePasswordModal()" class="px-3.5 py-2 bg-neutral-900 hover:bg-neutral-800 border border-neutral-700 text-neutral-200 rounded-xl text-xs font-medium transition-colors flex items-center gap-1.5">
+                        <i data-lucide="key-round" class="w-3.5 h-3.5"></i>
+                        <span>비밀번호 변경</span>
+                    </button>
+                    <button onclick="logoutAdmin()" class="px-3.5 py-2 bg-rose-500/20 hover:bg-rose-500/30 text-rose-300 rounded-xl text-xs font-medium transition-colors flex items-center gap-1.5">
+                        <i data-lucide="log-out" class="w-3.5 h-3.5"></i>
+                        <span>DM 화면으로</span>
+                    </button>
+                </div>
+            </div>
+
+            <!-- 요약 통계 -->
+            <div class="grid grid-cols-3 gap-3 mt-5 pt-5 border-t border-neutral-800">
+                <div class="bg-neutral-900 rounded-2xl p-3.5">
+                    <div class="text-xs text-neutral-400">전체 수신 DM</div>
+                    <div id="statTotal" class="text-xl font-bold text-white mt-0.5">0</div>
+                </div>
+                <div class="bg-neutral-900 rounded-2xl p-3.5">
+                    <div class="text-xs text-amber-400">답변 대기</div>
+                    <div id="statUnanswered" class="text-xl font-bold text-amber-400 mt-0.5">0</div>
+                </div>
+                <div class="bg-neutral-900 rounded-2xl p-3.5">
+                    <div class="text-xs text-rose-400">차단된 IP</div>
+                    <div id="statBlocked" class="text-xl font-bold text-rose-400 mt-0.5">0</div>
+                </div>
+            </div>
+        </div>
+
+        <!-- 관리자 탭 메뉴 & IP 검색 필터 -->
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div class="flex bg-[#efefef] p-1 rounded-2xl self-start">
+                <button onclick="setAdminTab('unanswered')" id="tabUnanswered" class="px-3.5 py-1.5 rounded-xl text-xs sm:text-sm font-semibold transition-all bg-white text-black shadow-sm">
+                    새 메시지 <span id="tabUnansweredCount" class="ml-1 text-[#0095f6]">0</span>
+                </button>
+                <button onclick="setAdminTab('answered')" id="tabAnswered" class="px-3.5 py-1.5 rounded-xl text-xs sm:text-sm font-semibold transition-all text-neutral-600 hover:text-black">
+                    답변 완료 <span id="tabAnsweredCount" class="ml-1">0</span>
+                </button>
+                <button onclick="setAdminTab('blocked')" id="tabBlocked" class="px-3.5 py-1.5 rounded-xl text-xs sm:text-sm font-semibold transition-all text-neutral-600 hover:text-black">
+                    차단 IP <span id="tabBlockedCount" class="ml-1 text-rose-600">0</span>
+                </button>
+            </div>
+
+            <!-- IP 또는 내용 필터링 -->
+            <div id="adminSearchWrap" class="relative w-full sm:w-60">
+                <i data-lucide="search" class="w-4 h-4 text-neutral-400 absolute left-3.5 top-1/2 -translate-y-1/2"></i>
+                <input 
+                    type="text" 
+                    id="adminSearchInput" 
+                    oninput="renderAdminList()" 
+                    placeholder="IP 주소 또는 내용 검색..."
+                    class="w-full pl-9 pr-3 py-2 bg-white border border-[#dbdbdb] rounded-2xl text-xs sm:text-sm focus:outline-none focus:border-[#0095f6]"
+                >
+            </div>
+        </div>
+
+        <!-- 관리자 리스트 영역 -->
+        <div id="adminListContainer" class="space-y-4 pb-10"></div>
+
+    </div>
+
+
+    <!-- ==================== 모달: 관리자 비밀번호 인증 ==================== -->
+    <div id="adminAuthModal" class="hidden fixed inset-0 z-50 bg-black/60 backdrop-blur-sm flex items-center justify-center p-4">
+        <div class="bg-white rounded-3xl max-w-sm w-full p-6 shadow-xl animate-fade-in border border-[#dbdbdb]">
+            <div class="flex items-center justify-between mb-4">
+                <div class="flex items-center gap-2.5 text-black font-bold text-lg">
+                    <div class="w-8 h-8 rounded-full bg-black text-white flex items-center justify-center">
+                        <i data-lucide="key-round" class="w-4 h-4"></i>
+                    </div>
+                    <span>관리자 인증</span>
+                </div>
+                <button onclick="closeAdminModal()" class="p-1.5 text-neutral-400 hover:text-black rounded-full">
+                    <i data-lucide="x" class="w-5 h-5"></i>
+                </button>
+            </div>
+            
+            <p class="text-xs sm:text-sm text-[#737373] mb-4 leading-relaxed">
+                관리자 페이지에 접속하려면 비밀번호를 입력하세요.<br>
+                <span id="defaultPwHint" class="inline-block mt-1.5 px-2.5 py-0.5 bg-[#efefef] text-neutral-700 rounded-lg text-xs font-mono">초기 비밀번호: admin1234</span>
+            </p>
+
+            <form onsubmit="verifyAdminPassword(event)" class="space-y-4">
+                <div>
+                    <input 
+                        type="password" 
+                        id="adminPasswordInput" 
+                        required
+                        placeholder="비밀번호 입력"
+                        class="w-full px-4 py-3 rounded-2xl border border-[#dbdbdb] focus:border-[#0095f6] focus:ring-2 focus:ring-[#0095f6]/20 outline-none text-sm"
+                    >
+                    <p id="adminAuthError" class="hidden text-xs text-rose-600 mt-1.5 font-medium">비밀번호가 일치하지 않습니다.</p>
+                </div>
+                <div class="flex gap-2">
+                    <button type="button" onclick="closeAdminModal()" class="flex-1 py-2.5 bg-[#efefef] hover:bg-neutral-200 text-black font-semibold rounded-2xl text-sm transition-colors">
+                        취소
+                    </button>
+                    <button type="submit" class="flex-1 py-2.5 bg-[#0095f6] hover:bg-[#1877f2] text-white font-semibold rounded-2xl text-sm transition-colors">
+                        접속하기
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+
+    <!-- ==================== 모달: 관리자 비밀번호 변경 ==================== -->
+    <div id="changePasswordModal" class="hidden fixed inset-0 z-50 bg-black/60 backdrop-blur-sm flex items-center justify-center p-4">
+        <div class="bg-white rounded-3xl max-w-sm w-full p-6 shadow-xl animate-fade-in border border-[#dbdbdb]">
+            <div class="flex items-center justify-between mb-4">
+                <div class="flex items-center gap-2.5 text-black font-bold text-lg">
+                    <div class="w-8 h-8 rounded-full bg-[#0095f6] text-white flex items-center justify-center">
+                        <i data-lucide="shield-check" class="w-4 h-4"></i>
+                    </div>
+                    <span>관리자 비밀번호 변경</span>
+                </div>
+                <button onclick="closeChangePasswordModal()" class="p-1.5 text-neutral-400 hover:text-black rounded-full">
+                    <i data-lucide="x" class="w-5 h-5"></i>
+                </button>
+            </div>
+            
+            <p class="text-xs sm:text-sm text-[#737373] mb-4 leading-relaxed">
+                새로운 관리자 비밀번호를 설정합니다. 변경된 비밀번호는 안전하게 저장됩니다.
+            </p>
+
+            <form onsubmit="saveNewAdminPassword(event)" class="space-y-3">
+                <div>
+                    <input 
+                        type="password" 
+                        id="newAdminPasswordInput" 
+                        required
+                        minlength="4"
+                        placeholder="새 비밀번호 (4자 이상)"
+                        class="w-full px-4 py-2.5 rounded-2xl border border-[#dbdbdb] focus:border-[#0095f6] focus:ring-2 focus:ring-[#0095f6]/20 outline-none text-sm"
+                    >
+                </div>
+                <div>
+                    <input 
+                        type="password" 
+                        id="confirmAdminPasswordInput" 
+                        required
+                        minlength="4"
+                        placeholder="새 비밀번호 확인"
+                        class="w-full px-4 py-2.5 rounded-2xl border border-[#dbdbdb] focus:border-[#0095f6] focus:ring-2 focus:ring-[#0095f6]/20 outline-none text-sm"
+                    >
+                    <p id="changePwError" class="hidden text-xs text-rose-600 mt-1.5 font-medium"></p>
+                </div>
+                <div class="flex gap-2 pt-2">
+                    <button type="button" onclick="closeChangePasswordModal()" class="flex-1 py-2.5 bg-[#efefef] hover:bg-neutral-200 text-black font-semibold rounded-2xl text-sm transition-colors">
+                        취소
+                    </button>
+                    <button type="submit" class="flex-1 py-2.5 bg-[#0095f6] hover:bg-[#1877f2] text-white font-semibold rounded-2xl text-sm transition-colors">
+                        변경 저장
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+
+    <!-- ==================== 모달: 커스텀 확인/차단 다이얼로그 ==================== -->
+    <div id="confirmModal" class="hidden fixed inset-0 z-50 bg-black/60 backdrop-blur-sm flex items-center justify-center p-4">
+        <div class="bg-white rounded-3xl max-w-sm w-full p-6 shadow-xl animate-fade-in border border-[#dbdbdb]">
+            <h3 id="confirmTitle" class="text-lg font-bold text-black mb-2">확인</h3>
+            <p id="confirmMessage" class="text-sm text-[#737373] mb-5 leading-relaxed"></p>
+            <div class="flex gap-2">
+                <button onclick="closeConfirmModal()" class="flex-1 py-2.5 bg-[#efefef] hover:bg-neutral-200 text-black font-semibold rounded-2xl text-sm transition-colors">
+                    취소
+                </button>
+                <button id="confirmActionBtn" class="flex-1 py-2.5 bg-rose-600 hover:bg-rose-700 text-white font-semibold rounded-2xl text-sm transition-colors">
+                    확인
+                </button>
+            </div>
+        </div>
+    </div>
+
+
+    <!-- ==================== 토스트 알림 컨테이너 ==================== -->
+    <div id="toastContainer" class="fixed top-5 left-1/2 -translate-x-1/2 z-50 flex flex-col gap-2 w-max max-w-[90vw]"></div>
+
+
+    <!-- ==================== Firebase & 애플리케이션 로직 ==================== -->
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+        import { getAuth, signInAnonymously, signInWithCustomToken, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+        import { getFirestore, collection, doc, addDoc, setDoc, updateDoc, deleteDoc, onSnapshot } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+
+        // 1. Firebase 초기화 설정
+        const appId = typeof __app_id !== 'undefined' ? __app_id : 'default-app-id';
+        const firebaseConfig = typeof __firebase_config !== 'undefined' ? JSON.parse(__firebase_config) : null;
+
+        let app, auth, db;
+        let currentUser = null;
+        let isAdminAuthenticated = false;
+        let currentAdminTab = 'unanswered';
+
+        // 메모리 내 데이터 상태
+        let allQuestions = [];
+        let blockedIps = [];
+        let visitorIpInfo = {
+            ip: '확인 중...',
+            device: parseUserAgent(navigator.userAgent),
+            rawUa: navigator.userAgent
+        };
+
+        // 관리자 비밀번호 (Firestore 저장 값 우선 적용)
+        let currentAdminPassword = "admin1234";
+        let hasCustomPassword = false;
+
+        // 비밀 트리거용 상태 (검은색 프로필 아바타 연속 탭)
+        let secretTapCount = 0;
+        let secretTapTimer = null;
+
+        // 2. 방문자 공인 IP 조회 (ipify API + 백업 API)
+        async function fetchVisitorIp() {
+            try {
+                const controller = new AbortController();
+                const timeoutId = setTimeout(() => controller.abort(), 4000);
+                const res = await fetch('https://api.ipify.org?format=json', { signal: controller.signal });
+                clearTimeout(timeoutId);
+                if (res.ok) {
+                    const data = await res.json();
+                    visitorIpInfo.ip = data.ip;
+                    return;
+                }
+            } catch (e) {
+                // 백업 API 시도
+            }
+            try {
+                const res2 = await fetch('https://api64.ipify.org?format=json');
+                if (res2.ok) {
+                    const data2 = await res2.json();
+                    visitorIpInfo.ip = data2.ip;
+                    return;
+                }
+            } catch (e2) {
+                visitorIpInfo.ip = 'IP 비공개/프록시';
+            }
+        }
+
+        // User-Agent 간략 파싱 (OS / 브라우저 및 인앱 여부 식별)
+        function parseUserAgent(ua) {
+            let os = '기타 OS';
+            if (/iPhone|iPad|iPod/i.test(ua)) os = 'iOS';
+            else if (/Android/i.test(ua)) os = 'Android';
+            else if (/Windows/i.test(ua)) os = 'Windows';
+            else if (/Mac OS X/i.test(ua)) os = 'macOS';
+            else if (/Linux/i.test(ua)) os = 'Linux';
+
+            let browser = '브라우저';
+            if (/Instagram/i.test(ua)) browser = 'Instagram 인앱';
+            else if (/KAKAOTALK/i.test(ua)) browser = '카카오톡 인앱';
+            else if (/NAVER/i.test(ua)) browser = '네이버 인앱';
+            else if (/Edg/i.test(ua)) browser = 'Edge';
+            else if (/Chrome/i.test(ua) && !/Chromium/i.test(ua)) browser = 'Chrome';
+            else if (/Safari/i.test(ua) && !/Chrome/i.test(ua)) browser = 'Safari';
+            else if (/Firefox/i.test(ua)) browser = 'Firefox';
+
+            return `${os} · ${browser}`;
+        }
+
+        // 3. 인증 및 실시간 데이터 구독 (RULE 3 준수: Auth 완료 후 Firestore 접근)
+        async function initApp() {
+            lucide.createIcons();
+            fetchVisitorIp();
+
+            if (!firebaseConfig) {
+                showToast("Firebase 설정이 누락되었습니다.", "error");
+                return;
+            }
+
+            try {
+                app = initializeApp(firebaseConfig);
+                auth = getAuth(app);
+                db = getFirestore(app);
+
+                if (typeof __initial_auth_token !== 'undefined' && __initial_auth_token) {
+                    await signInWithCustomToken(auth, __initial_auth_token);
+                } else {
+                    await signInAnonymously(auth);
+                }
+
+                onAuthStateChanged(auth, (user) => {
+                    currentUser = user;
+                    if (user) {
+                        subscribeToData();
+                        checkSecretUrlAccess();
+                    }
+                });
+            } catch (error) {
+                console.error("Firebase 초기화 오류:", error);
+                showToast("서버 연결에 실패했습니다. 새로고침해 주세요.", "error");
+            }
+        }
+
+        // Firestore 실시간 구독 (RULE 1 & RULE 2 준수)
+        function subscribeToData() {
+            if (!currentUser) return;
+
+            // 관리자 설정(비밀번호) 구독
+            const adminSettingsDoc = doc(db, 'artifacts', appId, 'public', 'data', 'admin_settings', 'config');
+            onSnapshot(adminSettingsDoc, (docSnap) => {
+                if (docSnap.exists() && docSnap.data().password) {
+                    currentAdminPassword = docSnap.data().password;
+                    hasCustomPassword = true;
+                    const hintEl = document.getElementById('defaultPwHint');
+                    if (hintEl) hintEl.classList.add('hidden');
+                }
+            }, (error) => {
+                console.error("관리자 설정 구독 오류:", error);
+            });
+
+            // 질문 컬렉션 구독
+            const questionsCol = collection(db, 'artifacts', appId, 'public', 'data', 'questions');
+            onSnapshot(questionsCol, (snapshot) => {
+                const items = [];
+                snapshot.forEach((docSnap) => {
+                    items.push({ id: docSnap.id, ...docSnap.data() });
+                });
+                items.sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
+                allQuestions = items;
+
+                document.getElementById('publicLoading').classList.add('hidden');
+                renderPublicFeed();
+                if (isAdminAuthenticated) {
+                    renderAdminDashboard();
+                }
+            }, (error) => {
+                console.error("질문 데이터 구독 오류:", error);
+            });
+
+            // 차단 IP 컬렉션 구독
+            const blockedCol = collection(db, 'artifacts', appId, 'public', 'data', 'blocked_ips');
+            onSnapshot(blockedCol, (snapshot) => {
+                const blocked = [];
+                snapshot.forEach((docSnap) => {
+                    blocked.push({ id: docSnap.id, ...docSnap.data() });
+                });
+                blocked.sort((a, b) => (b.blockedAt || 0) - (a.blockedAt || 0));
+                blockedIps = blocked;
+
+                if (isAdminAuthenticated) {
+                    renderAdminDashboard();
+                }
+            }, (error) => {
+                console.error("차단 IP 구독 오류:", error);
+            });
+        }
+
+        // ==================== 방문자 기능: 익명 DM 작성 ====================
+
+        window.handleTextareaInput = function(el) {
+            // 높이 자동 조절
+            el.style.height = 'auto';
+            el.style.height = Math.min(el.scrollHeight, 112) + 'px';
+
+            const len = el.value.length;
+            const countWrap = document.getElementById('charCountWrap');
+            document.getElementById('charCount').textContent = len;
+            if (len > 0) {
+                countWrap.classList.remove('hidden');
+            } else {
+                countWrap.classList.add('hidden');
+            }
+        };
+
+        window.handleComposerKeydown = function(e) {
+            // PC에서 Enter 키로 바로 전송 (Shift+Enter는 줄바꿈)
+            if (e.key === 'Enter' && !e.shiftKey && !e.isComposing) {
+                e.preventDefault();
+                const form = document.getElementById('questionForm');
+                if (document.getElementById('questionInput').value.trim()) {
+                    form.requestSubmit();
+                }
+            }
+        };
+
+        window.submitQuestion = async function(e) {
+            e.preventDefault();
+            if (!currentUser) {
+                showToast("연결 준비 중입니다. 잠시 후 다시 시도해주세요.", "error");
+                return;
+            }
+
+            const inputEl = document.getElementById('questionInput');
+            const submitBtn = document.getElementById('submitBtn');
+            const text = inputEl.value.trim();
+
+            if (!text) return;
+
+            if (visitorIpInfo.ip === '확인 중...') {
+                await fetchVisitorIp();
+            }
+
+            // 차단된 IP인지 검증
+            const isBlocked = blockedIps.some(item => item.ip === visitorIpInfo.ip);
+            if (isBlocked) {
+                showToast("관리자에 의해 메시지 전송이 제한된 IP입니다.", "error");
+                return;
+            }
+
+            submitBtn.disabled = true;
+            const originalBtnText = submitBtn.textContent;
+            submitBtn.textContent = '전송 중';
+
+            try {
+                const questionsCol = collection(db, 'artifacts', appId, 'public', 'data', 'questions');
+                await addDoc(questionsCol, {
+                    text: text,
+                    answer: "",
+                    isPublished: false,
+                    ipAddress: visitorIpInfo.ip,
+                    deviceInfo: visitorIpInfo.device,
+                    userAgent: visitorIpInfo.rawUa,
+                    createdAt: Date.now(),
+                    answeredAt: null
+                });
+
+                inputEl.value = '';
+                inputEl.style.height = 'auto';
+                document.getElementById('charCount').textContent = '0';
+                document.getElementById('charCountWrap').classList.add('hidden');
+                showToast("익명 메시지가 전송되었습니다! 답변이 달리면 이곳에 표시됩니다.", "success");
+            } catch (error) {
+                console.error("질문 등록 오류:", error);
+                showToast("전송 중 오류가 발생했습니다. 다시 시도해 주세요.", "error");
+            } finally {
+                submitBtn.disabled = false;
+                submitBtn.textContent = originalBtnText;
+            }
+        };
+
+        // 인스타그램 DM 스레드 형태로 공개 Q&A 피드 렌더링
+        function renderPublicFeed() {
+            const listEl = document.getElementById('publicFeedList');
+            const emptyEl = document.getElementById('publicEmpty');
+
+            const publishedItems = allQuestions
+                .filter(q => q.isPublished && q.answer && q.answer.trim() !== '')
+                .sort((a, b) => (b.answeredAt || b.createdAt) - (a.answeredAt || a.createdAt));
+
+            if (publishedItems.length === 0) {
+                listEl.innerHTML = '';
+                emptyEl.classList.remove('hidden');
+                return;
+            }
+
+            emptyEl.classList.add('hidden');
+            listEl.innerHTML = publishedItems.map(item => `
+                <article class="space-y-2.5 animate-fade-in">
+                    <!-- 날짜/시간 구분선 -->
+                    <div class="text-center">
+                        <span class="text-[11px] font-medium text-[#8e8e8e]">
+                            ${formatRelativeTime(item.answeredAt || item.createdAt)}
+                        </span>
+                    </div>
+
+                    <!-- 방문자 익명 질문 (인스타그램 DM 수신 말풍선 - 좌측) -->
+                    <div class="flex items-end gap-2">
+                        <div class="w-7 h-7 rounded-full bg-[#efefef] border border-[#dbdbdb] flex items-center justify-center text-[11px] font-semibold text-[#737373] shrink-0 mb-0.5">
+                            익명
+                        </div>
+                        <div class="max-w-[78%]">
+                            <div class="dm-bubble-incoming px-4 py-2.5 text-[14px] leading-[1.45] whitespace-pre-wrap break-words">${escapeHtml(item.text)}</div>
+                        </div>
+                    </div>
+
+                    <!-- 호스트 답변 (인스타그램 DM 발신 파란 말풍선 - 우측) -->
+                    <div class="flex flex-col items-end">
+                        <div class="max-w-[78%] flex items-end gap-2">
+                            <div class="dm-bubble-outgoing px-4 py-2.5 text-[14px] leading-[1.45] whitespace-pre-wrap break-words shadow-xs">${escapeHtml(item.answer)}</div>
+                            <div class="w-6 h-6 rounded-full bg-black border border-[#dbdbdb] shrink-0 mb-0.5"></div>
+                        </div>
+                        <span class="text-[10px] text-[#8e8e8e] mt-1 pr-8">답변됨</span>
+                    </div>
+                </article>
+            `).join('');
+
+            lucide.createIcons();
+        }
+
+
+        // ==================== 관리자 인증 및 네비게이션 ====================
+
+        // 비밀 진입 1: URL 파라미터(?admin=true) 또는 해시(#admin) 감지
+        function checkSecretUrlAccess() {
+            const urlParams = new URLSearchParams(window.location.search);
+            const isSecretParam = urlParams.get('admin') === 'true';
+            const isSecretHash = window.location.hash === '#admin';
+
+            if ((isSecretParam || isSecretHash) && !isAdminAuthenticated) {
+                openAdminAuthModal();
+            }
+        }
+
+        // 비밀 진입 2: 순수 검은색 프로필 아바타 3초 내 5회 연속 클릭/터치
+        window.handleSecretAvatarTap = function() {
+            if (isAdminAuthenticated) return;
+            secretTapCount++;
+            clearTimeout(secretTapTimer);
+
+            if (secretTapCount >= 5) {
+                secretTapCount = 0;
+                openAdminAuthModal();
+            } else {
+                secretTapTimer = setTimeout(() => {
+                    secretTapCount = 0;
+                }, 3000);
+            }
+        };
+
+        // 비밀 진입 3: 키보드 단축키 (Ctrl+Shift+A 또는 Cmd+Shift+A)
+        document.addEventListener('keydown', (e) => {
+            if ((e.ctrlKey || e.metaKey) && e.shiftKey && (e.key === 'A' || e.key === 'a')) {
+                e.preventDefault();
+                if (!isAdminAuthenticated) {
+                    openAdminAuthModal();
+                }
+            }
+        });
+
+        window.openAdminAuthModal = function() {
+            document.getElementById('adminAuthModal').classList.remove('hidden');
+            const pwInput = document.getElementById('adminPasswordInput');
+            pwInput.value = '';
+            document.getElementById('adminAuthError').classList.add('hidden');
+            setTimeout(() => pwInput.focus(), 50);
+        };
+
+        window.closeAdminModal = function() {
+            document.getElementById('adminAuthModal').classList.add('hidden');
+            cleanSecretUrlState();
+        };
+
+        // 주소창에서 ?admin=true 또는 #admin 흔적 제거
+        function cleanSecretUrlState() {
+            try {
+                const cleanUrl = window.location.origin + window.location.pathname;
+                window.history.replaceState({}, document.title, cleanUrl);
+            } catch (e) {
+                // 샌드박스 환경 예외 무시
+            }
+        }
+
+        window.verifyAdminPassword = function(e) {
+            e.preventDefault();
+            const pw = document.getElementById('adminPasswordInput').value;
+            if (pw === currentAdminPassword) {
+                isAdminAuthenticated = true;
+                closeAdminModal();
+                switchView('admin');
+                showToast("관리자 모드로 인증되었습니다.", "success");
+            } else {
+                document.getElementById('adminAuthError').classList.remove('hidden');
+            }
+        };
+
+        window.logoutAdmin = function() {
+            isAdminAuthenticated = false;
+            cleanSecretUrlState();
+            switchView('public');
+            showToast("관리자 모드를 종료하고 DM 화면으로 전환했습니다.", "info");
+        };
+
+        // 관리자 비밀번호 변경 모달 제어
+        window.openChangePasswordModal = function() {
+            if (!isAdminAuthenticated) return;
+            document.getElementById('newAdminPasswordInput').value = '';
+            document.getElementById('confirmAdminPasswordInput').value = '';
+            document.getElementById('changePwError').classList.add('hidden');
+            document.getElementById('changePasswordModal').classList.remove('hidden');
+        };
+
+        window.closeChangePasswordModal = function() {
+            document.getElementById('changePasswordModal').classList.add('hidden');
+        };
+
+        window.saveNewAdminPassword = async function(e) {
+            e.preventDefault();
+            if (!currentUser || !isAdminAuthenticated) return;
+
+            const newPw = document.getElementById('newAdminPasswordInput').value;
+            const confirmPw = document.getElementById('confirmAdminPasswordInput').value;
+            const errorEl = document.getElementById('changePwError');
+
+            if (newPw !== confirmPw) {
+                errorEl.textContent = "새 비밀번호가 서로 일치하지 않습니다.";
+                errorEl.classList.remove('hidden');
+                return;
+            }
+
+            try {
+                const adminSettingsDoc = doc(db, 'artifacts', appId, 'public', 'data', 'admin_settings', 'config');
+                await setDoc(adminSettingsDoc, {
+                    password: newPw,
+                    updatedAt: Date.now()
+                }, { merge: true });
+
+                currentAdminPassword = newPw;
+                hasCustomPassword = true;
+                closeChangePasswordModal();
+                showToast("관리자 비밀번호가 안전하게 변경되었습니다.", "success");
+            } catch (error) {
+                console.error("비밀번호 변경 오류:", error);
+                errorEl.textContent = "비밀번호 저장 중 오류가 발생했습니다.";
+                errorEl.classList.remove('hidden');
+            }
+        };
+
+        window.switchView = function(viewName) {
+            const publicView = document.getElementById('publicView');
+            const adminView = document.getElementById('adminView');
+
+            if (viewName === 'admin' && isAdminAuthenticated) {
+                publicView.classList.add('hidden');
+                adminView.classList.remove('hidden');
+                renderAdminDashboard();
+            } else {
+                adminView.classList.add('hidden');
+                publicView.classList.remove('hidden');
+            }
+            lucide.createIcons();
+        };
+
+
+        // ==================== 관리자 대시보드 및 IP 추적 기능 ====================
+
+        window.setAdminTab = function(tabName) {
+            currentAdminTab = tabName;
+            
+            const tabs = ['unanswered', 'answered', 'blocked'];
+            tabs.forEach(t => {
+                const btn = document.getElementById('tab' + t.charAt(0).toUpperCase() + t.slice(1));
+                if (t === tabName) {
+                    btn.className = "px-3.5 py-1.5 rounded-xl text-xs sm:text-sm font-semibold transition-all bg-white text-black shadow-sm";
+                } else {
+                    btn.className = "px-3.5 py-1.5 rounded-xl text-xs sm:text-sm font-semibold transition-all text-neutral-600 hover:text-black";
+                }
+            });
+
+            const searchWrap = document.getElementById('adminSearchWrap');
+            if (tabName === 'blocked') {
+                searchWrap.classList.add('hidden');
+            } else {
+                searchWrap.classList.remove('hidden');
+            }
+
+            renderAdminList();
+        };
+
+        function renderAdminDashboard() {
+            const unanswered = allQuestions.filter(q => !q.answer || q.answer.trim() === '');
+            const answered = allQuestions.filter(q => q.answer && q.answer.trim() !== '');
+
+            document.getElementById('statTotal').textContent = allQuestions.length;
+            document.getElementById('statUnanswered').textContent = unanswered.length;
+            document.getElementById('statBlocked').textContent = blockedIps.length;
+
+            document.getElementById('tabUnansweredCount').textContent = unanswered.length;
+            document.getElementById('tabAnsweredCount').textContent = answered.length;
+            document.getElementById('tabBlockedCount').textContent = blockedIps.length;
+
+            renderAdminList();
+        }
+
+        window.renderAdminList = function() {
+            const container = document.getElementById('adminListContainer');
+            const keyword = (document.getElementById('adminSearchInput')?.value || '').trim().toLowerCase();
+
+            // 1. 차단된 IP 탭 렌더링
+            if (currentAdminTab === 'blocked') {
+                if (blockedIps.length === 0) {
+                    container.innerHTML = `
+                        <div class="bg-white rounded-3xl border border-[#dbdbdb] p-10 text-center">
+                            <p class="text-neutral-700 font-medium">현재 차단된 IP 주소가 없습니다.</p>
+                            <p class="text-[#737373] text-xs mt-1">악성 질문자의 IP를 차단하면 이곳에서 관리할 수 있습니다.</p>
+                        </div>
+                    `;
+                    return;
+                }
+
+                container.innerHTML = blockedIps.map(b => `
+                    <div class="bg-white rounded-2xl border border-rose-200 p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                        <div class="space-y-1">
+                            <div class="flex items-center gap-2">
+                                <span class="px-2.5 py-0.5 bg-rose-100 text-rose-700 font-mono text-xs font-bold rounded-md">${escapeHtml(b.ip)}</span>
+                                <span class="text-xs text-neutral-400">차단일: ${formatFullDate(b.blockedAt)}</span>
+                            </div>
+                            <p class="text-xs text-neutral-600">사유: ${escapeHtml(b.reason || '관리자 직권 차단')}</p>
+                        </div>
+                        <button onclick="unblockIp('${b.id}', '${escapeHtml(b.ip)}')" class="px-3.5 py-2 bg-neutral-900 hover:bg-neutral-800 text-white text-xs font-semibold rounded-xl transition-colors self-start sm:self-auto">
+                            차단 해제
+                        </button>
+                    </div>
+                `).join('');
+                lucide.createIcons();
+                return;
+            }
+
+            // 2. 새 질문 / 답변 완료 탭 렌더링
+            let targetList = currentAdminTab === 'unanswered'
+                ? allQuestions.filter(q => !q.answer || q.answer.trim() === '')
+                : allQuestions.filter(q => q.answer && q.answer.trim() !== '');
+
+            if (keyword) {
+                targetList = targetList.filter(q =>
+                    (q.ipAddress && q.ipAddress.toLowerCase().includes(keyword)) ||
+                    (q.text && q.text.toLowerCase().includes(keyword)) ||
+                    (q.answer && q.answer.toLowerCase().includes(keyword))
+                );
+            }
+
+            if (targetList.length === 0) {
+                container.innerHTML = `
+                    <div class="bg-white rounded-3xl border border-[#dbdbdb] p-10 text-center">
+                        <p class="text-neutral-700 font-medium">표시할 메시지가 없습니다.</p>
+                    </div>
+                `;
+                return;
+            }
+
+            // 동일 IP별 누적 질문 횟수 계산 (도배 및 동일인 판별용)
+            const ipCountMap = {};
+            allQuestions.forEach(q => {
+                if (q.ipAddress) {
+                    ipCountMap[q.ipAddress] = (ipCountMap[q.ipAddress] || 0) + 1;
+                }
+            });
+
+            container.innerHTML = targetList.map(item => {
+                const ip = item.ipAddress || '알 수 없음';
+                const ipTotalCount = ipCountMap[ip] || 1;
+                const isIpBlocked = blockedIps.some(b => b.ip === ip);
+
+                return `
+                <div class="bg-white rounded-3xl border ${isIpBlocked ? 'border-rose-300 bg-rose-50/20' : 'border-[#dbdbdb]'} p-5 shadow-2xs space-y-4">
+                    
+                    <!-- IP 추적 및 접속 기기 메타 정보 바 -->
+                    <div class="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-[#efefef]">
+                        <div class="flex flex-wrap items-center gap-2">
+                            <button onclick="filterByIp('${escapeHtml(ip)}')" title="이 IP가 보낸 질문만 필터링" class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-neutral-900 text-white font-mono text-xs font-semibold hover:bg-[#0095f6] transition-colors">
+                                <i data-lucide="globe" class="w-3.5 h-3.5 text-[#3797f0]"></i>
+                                <span>${escapeHtml(ip)}</span>
+                            </button>
+                            <span class="px-2 py-0.5 rounded-md bg-[#efefef] text-neutral-700 text-[11px] font-medium">
+                                ${escapeHtml(item.deviceInfo || '기기 정보 없음')}
+                            </span>
+                            ${ipTotalCount > 1 ? `
+                                <span class="px-2 py-0.5 rounded-md bg-amber-100 text-amber-800 text-[11px] font-semibold">
+                                    누적 ${ipTotalCount}회 메시지
+                                </span>
+                            ` : ''}
+                            ${isIpBlocked ? `
+                                <span class="px-2 py-0.5 rounded-md bg-rose-600 text-white text-[11px] font-bold">
+                                    차단됨
+                                </span>
+                            ` : ''}
+                        </div>
+
+                        <div class="flex items-center gap-2">
+                            <span class="text-xs text-neutral-400">${formatFullDate(item.createdAt)}</span>
+                            ${!isIpBlocked && ip !== '확인 중...' && ip !== '알 수 없음' ? `
+                                <button onclick="confirmBlockIp('${escapeHtml(ip)}')" class="p-1.5 text-neutral-400 hover:text-rose-600 hover:bg-rose-50 rounded-lg transition-colors" title="이 IP 차단하기">
+                                    <i data-lucide="ban" class="w-4 h-4"></i>
+                                </button>
+                            ` : ''}
+                            <button onclick="confirmDeleteQuestion('${item.id}')" class="p-1.5 text-neutral-400 hover:text-rose-600 hover:bg-rose-50 rounded-lg transition-colors" title="질문 삭제">
+                                <i data-lucide="trash-2" class="w-4 h-4"></i>
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- 질문 본문 -->
+                    <div class="bg-[#efefef] rounded-2xl p-4 text-black text-sm sm:text-[15px] leading-relaxed whitespace-pre-wrap break-words">${escapeHtml(item.text)}</div>
+
+                    <!-- 답변 작성/수정 폼 -->
+                    <div class="space-y-2.5">
+                        <textarea 
+                            id="answerInput_${item.id}" 
+                            rows="2" 
+                            placeholder="답변 내용을 입력하세요..."
+                            class="w-full rounded-2xl border border-[#dbdbdb] p-3 text-sm text-black focus:border-[#0095f6] focus:ring-2 focus:ring-[#0095f6]/20 outline-none resize-none"
+                        >${escapeHtml(item.answer || '')}</textarea>
+
+                        <div class="flex flex-wrap items-center justify-between gap-2">
+                            <label class="inline-flex items-center gap-2 cursor-pointer select-none">
+                                <input 
+                                    type="checkbox" 
+                                    id="publishCheck_${item.id}" 
+                                    ${item.isPublished || !item.answer ? 'checked' : ''}
+                                    class="w-4 h-4 rounded text-[#0095f6] focus:ring-[#0095f6] border-[#dbdbdb]"
+                                >
+                                <span class="text-xs font-medium text-neutral-700">DM 피드에 대화 공개하기</span>
+                            </label>
+
+                            <button 
+                                onclick="saveAnswer('${item.id}')" 
+                                class="px-4 py-2 bg-[#0095f6] hover:bg-[#1877f2] text-white font-semibold rounded-xl text-xs transition-colors flex items-center gap-1.5"
+                            >
+                                <i data-lucide="check" class="w-3.5 h-3.5"></i>
+                                <span>${item.answer ? '답변 수정 저장' : '답변 등록'}</span>
+                            </button>
+                        </div>
+                    </div>
+                </div>
+                `;
+            }).join('');
+
+            lucide.createIcons();
+        };
+
+        // 특정 IP 클릭 시 검색창에 입력하여 해당 IP 질문만 필터링
+        window.filterByIp = function(ip) {
+            const searchInput = document.getElementById('adminSearchInput');
+            if (searchInput.value === ip) {
+                searchInput.value = '';
+                showToast("IP 필터가 해제되었습니다.", "info");
+            } else {
+                searchInput.value = ip;
+                showToast(`${ip} 에서 보낸 메시지 필터링 중`, "info");
+            }
+            renderAdminList();
+        };
+
+        // 답변 저장 및 공개 여부 업데이트
+        window.saveAnswer = async function(questionId) {
+            if (!currentUser || !isAdminAuthenticated) return;
+
+            const answerText = document.getElementById(`answerInput_${questionId}`).value.trim();
+            const isPublished = document.getElementById(`publishCheck_${questionId}`).checked;
+
+            if (!answerText) {
+                showToast("답변 내용을 입력해주세요.", "error");
+                return;
+            }
+
+            try {
+                const docRef = doc(db, 'artifacts', appId, 'public', 'data', 'questions', questionId);
+                await updateDoc(docRef, {
+                    answer: answerText,
+                    isPublished: isPublished,
+                    answeredAt: Date.now()
+                });
+                showToast("답변이 저장되었습니다.", "success");
+            } catch (error) {
+                console.error("답변 저장 오류:", error);
+                showToast("답변 저장 중 오류가 발생했습니다.", "error");
+            }
+        };
+
+        // 질문 삭제 확인 및 실행
+        window.confirmDeleteQuestion = function(questionId) {
+            openConfirmModal(
+                "메시지 삭제",
+                "이 익명 메시지와 답변을 영구적으로 삭제하시겠습니까?",
+                async () => {
+                    try {
+                        const docRef = doc(db, 'artifacts', appId, 'public', 'data', 'questions', questionId);
+                        await deleteDoc(docRef);
+                        showToast("메시지가 삭제되었습니다.", "info");
+                    } catch (error) {
+                        console.error("삭제 오류:", error);
+                        showToast("삭제에 실패했습니다.", "error");
+                    }
+                }
+            );
+        };
+
+        // IP 차단 확인 및 실행
+        window.confirmBlockIp = function(ip) {
+            openConfirmModal(
+                "IP 주소 차단",
+                `[${ip}] 주소를 차단하시겠습니까? 차단된 IP에서는 더 이상 익명 메시지를 보낼 수 없습니다.`,
+                async () => {
+                    try {
+                        const blockedCol = collection(db, 'artifacts', appId, 'public', 'data', 'blocked_ips');
+                        await addDoc(blockedCol, {
+                            ip: ip,
+                            reason: "관리자 대시보드에서 차단됨",
+                            blockedAt: Date.now()
+                        });
+                        showToast(`${ip} 주소가 차단되었습니다.`, "success");
+                    } catch (error) {
+                        console.error("IP 차단 오류:", error);
+                        showToast("IP 차단 처리에 실패했습니다.", "error");
+                    }
+                }
+            );
+        };
+
+        // IP 차단 해제
+        window.unblockIp = async function(blockDocId, ip) {
+            if (!currentUser || !isAdminAuthenticated) return;
+            try {
+                const docRef = doc(db, 'artifacts', appId, 'public', 'data', 'blocked_ips', blockDocId);
+                await deleteDoc(docRef);
+                showToast(`${ip} 주소의 차단이 해제되었습니다.`, "success");
+            } catch (error) {
+                console.error("차단 해제 오류:", error);
+                showToast("차단 해제에 실패했습니다.", "error");
+            }
+        };
+
+
+        // ==================== 유틸리티 함수 ====================
+
+        // 링크 복사 (항상 ?admin=true 나 #admin 이 제거된 순수 공개 URL만 복사)
+        window.copyShareLink = function() {
+            const cleanPublicUrl = window.location.origin + window.location.pathname;
+            const tempInput = document.createElement('input');
+            tempInput.value = cleanPublicUrl;
+            document.body.appendChild(tempInput);
+            tempInput.select();
+            try {
+                document.execCommand('copy');
+                showToast("질문함 링크가 복사되었습니다! 인스타 프로필에 공유해보세요.", "success");
+            } catch (err) {
+                showToast("링크 복사에 실패했습니다.", "error");
+            }
+            document.body.removeChild(tempInput);
+        };
+
+        // 커스텀 확인 모달 제어
+        let pendingConfirmCallback = null;
+        function openConfirmModal(title, message, onConfirm) {
+            document.getElementById('confirmTitle').textContent = title;
+            document.getElementById('confirmMessage').textContent = message;
+            pendingConfirmCallback = onConfirm;
+            document.getElementById('confirmModal').classList.remove('hidden');
+        }
+
+        window.closeConfirmModal = function() {
+            document.getElementById('confirmModal').classList.add('hidden');
+            pendingConfirmCallback = null;
+        };
+
+        document.getElementById('confirmActionBtn').addEventListener('click', async () => {
+            if (pendingConfirmCallback) {
+                await pendingConfirmCallback();
+            }
+            closeConfirmModal();
+        });
+
+        // 토스트 알림 UI
+        function showToast(message, type = "info") {
+            const container = document.getElementById('toastContainer');
+            const toast = document.createElement('div');
+            
+            let bgClass = "bg-black text-white";
+            if (type === "success") bgClass = "bg-[#0095f6] text-white";
+            if (type === "error") bgClass = "bg-rose-600 text-white";
+
+            toast.className = `${bgClass} px-4 py-2.5 rounded-full shadow-lg text-xs sm:text-sm font-medium flex items-center gap-2 animate-fade-in`;
+            toast.textContent = message;
+            
+            container.appendChild(toast);
+            setTimeout(() => {
+                toast.style.opacity = '0';
+                toast.style.transition = 'opacity 0.3s ease';
+                setTimeout(() => toast.remove(), 300);
+            }, 2800);
+        }
+
+        // 상대 시간 포맷
+        function formatRelativeTime(timestamp) {
+            if (!timestamp) return '방금 전';
+            const diff = Math.floor((Date.now() - timestamp) / 1000);
+            if (diff < 60) return '방금 전';
+            if (diff < 3600) return `${Math.floor(diff / 60)}분 전`;
+            if (diff < 86400) return `${Math.floor(diff / 3600)}시간 전`;
+            if (diff < 604800) return `${Math.floor(diff / 86400)}일 전`;
+            const date = new Date(timestamp);
+            return `${date.getFullYear()}.${String(date.getMonth() + 1).padStart(2, '0')}.${String(date.getDate()).padStart(2, '0')}`;
+        }
+
+        // 관리자용 상세 날짜/시간 포맷
+        function formatFullDate(timestamp) {
+            if (!timestamp) return '-';
+            const d = new Date(timestamp);
+            const yyyy = d.getFullYear();
+            const mm = String(d.getMonth() + 1).padStart(2, '0');
+            const dd = String(d.getDate()).padStart(2, '0');
+            const hh = String(d.getHours()).padStart(2, '0');
+            const min = String(d.getMinutes()).padStart(2, '0');
+            return `${yyyy}.${mm}.${dd} ${hh}:${min}`;
+        }
+
+        // XSS 방지용 HTML 이스케이프
+        function escapeHtml(str) {
+            if (!str) return '';
+            return String(str)
+                .replace(/&/g, '&amp;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;')
+                .replace(/"/g, '&quot;')
+                .replace(/'/g, '&#039;');
+        }
+
+        // 앱 시작
+        window.addEventListener('DOMContentLoaded', initApp);
+    </script>
+</body>
+</html>
